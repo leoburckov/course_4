@@ -1,0 +1,21 @@
+max-line-length = 100
+extend-ignore =
+    E203,  # whitespace before ':'
+    W503,  # line break before binary operator
+    E501   # если хотите игнорировать длину строк
+exclude =
+    .git,
+    __pycache__,
+    migrations,
+    venv,
+    env,
+    .env,
+    .venv,
+    *.pyc,
+    *.pyo,
+    *.egg,
+    *.egg-info,
+    dist,
+    build
+per-file-ignores =
+    __init__.py:F401  # игнорировать неиспользуемые импорты в __init__.py
