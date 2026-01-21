@@ -8,7 +8,7 @@ class IsOwnerOrPublicReadOnly(permissions.BasePermission):
     """
 
     def has_object_permission(self, request, view, obj):
-        # Разрешаем GET, HEAD, OPTIONS для публичных привычек
+        # Разрешаем GET, HEAD, OPTIONS для публичных привычек или владельцу
         if request.method in permissions.SAFE_METHODS:
             return obj.is_public or obj.user == request.user
 

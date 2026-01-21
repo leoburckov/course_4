@@ -1,9 +1,7 @@
-import os
 import telegram
 from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
-from datetime import datetime, timedelta
 from habits.models import Habit
 
 

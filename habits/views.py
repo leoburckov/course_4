@@ -1,15 +1,12 @@
 from rest_framework import viewsets, generics, permissions, status
-from rest_framework.response import Response
 from rest_framework.decorators import action
+from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_yasg.utils import swagger_auto_schema
-from drf_yasg import openapi
 
 from .models import Habit, HabitCompletion
 from .serializers import HabitSerializer, HabitCompletionSerializer, PublicHabitSerializer
 from .permissions import IsOwnerOrPublicReadOnly
-from .tasks import send_telegram_reminder
 
 
 class StandardResultsSetPagination(PageNumberPagination):
@@ -26,7 +23,7 @@ class HabitViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrPublicReadOnly]
     pagination_class = StandardResultsSetPagination
     filter_backends = [DjangoFilterBackend]
-    filterset_fields = ['is_pleasant', 'is_public', 'frequency']
+    filterset_fields = ['is_pleasant', 'is_public']
 
     def get_queryset(self):
         """Возвращаем привычки текущего пользователя."""
@@ -36,22 +33,12 @@ class HabitViewSet(viewsets.ModelViewSet):
         """При создании назначаем текущего пользователя."""
         serializer.save(user=self.request.user)
 
-    @swagger_auto_schema(
-        method='post',
-        operation_description='Отметить привычку как выполненную',
-        responses={
-            201: HabitCompletionSerializer,
-            400: 'Привычка уже выполнена сегодня'
-        }
-    )
     @action(detail=True, methods=['post'])
     def complete(self, request, pk=None):
         """Отметить привычку как выполненную."""
         habit = self.get_object()
 
-        # Проверяем, не выполнена ли уже сегодня
         from django.utils import timezone
-        from datetime import datetime, date
 
         today = timezone.now().date()
         today_completions = HabitCompletion.objects.filter(
@@ -65,13 +52,11 @@ class HabitViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Создаем отметку о выполнении
         completion = HabitCompletion.objects.create(
             habit=habit,
             is_completed=True
         )
 
-        # Обновляем last_completed у привычки
         habit.last_completed = timezone.now()
         habit.save()
 
@@ -89,14 +74,3 @@ class PublicHabitListView(generics.ListAPIView):
     def get_queryset(self):
         """Возвращаем только публичные привычки."""
         return Habit.objects.filter(is_public=True)
-
-
-class HabitCompletionViewSet(viewsets.ModelViewSet):
-    """ViewSet для отметок о выполнении."""
-
-    serializer_class = HabitCompletionSerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-    def get_queryset(self):
-        """Возвращаем выполнения привычек текущего пользователя."""
-        return HabitCompletion.objects.filter(habit__user=self.request.user)

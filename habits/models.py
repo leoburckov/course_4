@@ -1,18 +1,12 @@
 from django.db import models
 from django.contrib.auth import get_user_model
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MaxValueValidator
 
 User = get_user_model()
 
 
 class Habit(models.Model):
     """Модель привычки."""
-
-    PERIOD_CHOICES = [
-        ('daily', 'Ежедневно'),
-        ('weekly', 'Еженедельно'),
-        ('monthly', 'Ежемесячно'),
-    ]
 
     user = models.ForeignKey(
         User,
@@ -21,29 +15,23 @@ class Habit(models.Model):
         verbose_name='Пользователь'
     )
 
-    # Основные поля
     place = models.CharField(
         max_length=255,
-        verbose_name='Место выполнения',
-        help_text='Где выполнять привычку'
+        verbose_name='Место выполнения'
     )
 
     time = models.TimeField(
-        verbose_name='Время выполнения',
-        help_text='Во сколько выполнять привычку'
+        verbose_name='Время выполнения'
     )
 
     action = models.CharField(
         max_length=500,
-        verbose_name='Действие',
-        help_text='Что делать (максимум 500 символов)'
+        verbose_name='Действие'
     )
 
-    # Признаки привычек
     is_pleasant = models.BooleanField(
         default=False,
-        verbose_name='Приятная привычка',
-        help_text='Является ли привычка приятной'
+        verbose_name='Приятная привычка'
     )
 
     related_habit = models.ForeignKey(
@@ -52,37 +40,30 @@ class Habit(models.Model):
         null=True,
         blank=True,
         related_name='related_to',
-        verbose_name='Связанная привычка',
-        help_text='Приятная привычка для вознаграждения'
+        verbose_name='Связанная привычка'
     )
 
     frequency = models.PositiveIntegerField(
         default=1,
-        validators=[MinValueValidator(1), MaxValueValidator(7)],
-        verbose_name='Периодичность',
-        help_text='Повторять каждые N дней (1-7)'
+        verbose_name='Периодичность (дни)'
     )
 
     reward = models.CharField(
         max_length=255,
         blank=True,
-        verbose_name='Вознаграждение',
-        help_text='Чем себя вознаградить'
+        verbose_name='Вознаграждение'
     )
 
     duration = models.PositiveIntegerField(
         validators=[MaxValueValidator(120)],
-        verbose_name='Время на выполнение (секунды)',
-        help_text='Максимум 120 секунд'
+        verbose_name='Время на выполнение (секунды)'
     )
 
     is_public = models.BooleanField(
         default=False,
-        verbose_name='Публичная привычка',
-        help_text='Видна другим пользователям'
+        verbose_name='Публичная привычка'
     )
 
-    # Технические поля
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     last_completed = models.DateTimeField(null=True, blank=True)
@@ -111,7 +92,8 @@ class Habit(models.Model):
                 'Связанная привычка должна быть приятной.'
             )
 
-        # 3. У приятной привычки не может быть вознаграждения или связанной привычки
+        # 3. У приятной привычки не может быть вознаграждения
+        # или связанной привычки
         if self.is_pleasant:
             if self.reward:
                 raise ValidationError(

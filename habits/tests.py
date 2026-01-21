@@ -97,4 +97,3 @@ class HabitAPITest(APITestCase):
         habit = Habit.objects.create(user=self.user, **self.habit_data)
         response = self.client.post(f'/api/habits/{habit.id}/complete/')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-
